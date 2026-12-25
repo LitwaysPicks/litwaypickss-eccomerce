@@ -1,5 +1,6 @@
 import { deductStockForOrder } from "@/lib/stock";
 import { NextResponse } from "next/server";
+import { isOrderOwner } from "@/lib/order-ownership";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAccessToken, fetchTransactionDetails } from "@/lib/momo/service";
 import { sendOrderPlacedEmails, sendOrderFailedEmails } from "@/lib/email";
@@ -26,11 +27,7 @@ export async function GET(request, { params }) {
     // A reference ID is not a capability token — without this, anyone holding
     // one could read the order and drive its side effects.
     if (!dbError && order) {
-      const isOwner =
-        (order.user_id && order.user_id === user.id) ||
-        (!order.user_id &&
-          order.customer_email &&
-          order.customer_email.toLowerCase() === (user.email || "").toLowerCase());
+      const isOwner = isOrderOwner(order, user);
       if (!isOwner && user.role !== "admin") {
         return NextResponse.json(
           { success: false, message: "Forbidden" },

@@ -3,6 +3,7 @@
 import { friendlyError } from "@/lib/friendly-error";
 
 import { createClient } from "@/lib/supabase/server";
+import { isOrderOwner, ownedOrdersFilter } from "@/lib/order-ownership";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -22,15 +23,17 @@ export async function fetchMyOrdersAction() {
     const { data, error } = await admin
       .from("orders")
       .select(
-        "id, external_id, created_at, final_total, payment_status, items, delivery_city, delivery_state, customer_first_name, customer_last_name",
+        "id, external_id, created_at, final_total, payment_status, items, delivery_city, delivery_state, customer_first_name, customer_last_name, user_id, customer_email, account_deleted_at",
       )
-      .or(
-        `user_id.eq.${user.id},and(user_id.is.null,customer_email.ilike.${user.email})`,
-      )
+      .or(ownedOrdersFilter(user))
       .order("created_at", { ascending: false });
 
     if (error) return { error: friendlyError(error) };
-    return { data: data ?? [] };
+    // The filter narrows; isOrderOwner decides. Internal columns are dropped.
+    const mine = (data ?? [])
+      .filter((o) => isOrderOwner(o, user))
+      .map(({ user_id: _u, customer_email: _e, account_deleted_at: _d, ...o }) => o);
+    return { data: mine };
   } catch (err) {
     return { error: friendlyError(err, "We couldn't load your orders. Please refresh and try again.") };
   }

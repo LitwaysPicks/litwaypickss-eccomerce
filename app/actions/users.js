@@ -4,17 +4,15 @@ import { friendlyError } from "@/lib/friendly-error";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/session";
+import { deleteUserAccount } from "@/lib/account-deletion";
 
 export async function deleteUserAction(userId) {
   try {
     const me = await requireAdmin();
     if (me.id === userId) return { error: "You cannot delete your own account." };
 
-    const adminSupabase = createAdminClient();
-    await adminSupabase.from("users").delete().eq("id", userId);
-    await adminSupabase.from("carts").delete().eq("user_id", userId);
-
-    const { error } = await adminSupabase.auth.admin.deleteUser(userId);
+    // Same deletion as customer self-deletion, including marking their orders.
+    const { error } = await deleteUserAccount(userId);
     if (error) return { error: friendlyError(error) };
 
     return {};

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isOrderOwner } from "@/lib/order-ownership";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUserApi } from "@/lib/api-auth";
 
@@ -29,11 +30,7 @@ export async function GET(request, { params }) {
       );
     }
 
-    const isOwner =
-      (order.user_id && order.user_id === user.id) ||
-      (!order.user_id &&
-        order.customer_email &&
-        order.customer_email.toLowerCase() === (user.email || "").toLowerCase());
+    const isOwner = isOrderOwner(order, user);
     const isAdmin = user.role === "admin";
 
     if (!isOwner && !isAdmin) {
