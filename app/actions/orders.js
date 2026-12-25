@@ -3,6 +3,7 @@
 import { friendlyError } from "@/lib/friendly-error";
 
 import { createClient } from "@/lib/supabase/server";
+import { ownedOrdersFilter } from "@/lib/order-ownership";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -24,9 +25,7 @@ export async function fetchMyOrdersAction() {
       .select(
         "id, external_id, created_at, final_total, payment_status, items, delivery_city, delivery_state, customer_first_name, customer_last_name",
       )
-      .or(
-        `user_id.eq.${user.id},and(user_id.is.null,customer_email.ilike.${user.email})`,
-      )
+      .or(ownedOrdersFilter(user))
       .order("created_at", { ascending: false });
 
     if (error) return { error: friendlyError(error) };
