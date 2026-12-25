@@ -238,7 +238,7 @@ export async function deleteAccountAction() {
     if (authError || !user) return { error: "Please sign in to continue." };
 
     // Same deletion as the mobile app's POST /api/account/delete.
-    const { error } = await deleteUserAccount(user.id, user.email);
+    const { error } = await deleteUserAccount(user.id);
     if (error) return { error: friendlyError(error) };
 
     revalidatePath("/", "layout");

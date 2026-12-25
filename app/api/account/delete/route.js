@@ -26,7 +26,7 @@ export async function POST() {
   if (response) return response;
 
   try {
-    const { error } = await deleteUserAccount(user.id, user.email);
+    const { error } = await deleteUserAccount(user.id);
     if (error) {
       console.error("Account deletion failed:", error.message);
       return NextResponse.json(

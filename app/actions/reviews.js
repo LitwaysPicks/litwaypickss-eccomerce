@@ -49,14 +49,16 @@ export async function fetchReviewableItemsAction() {
     if (authError || !user) return { error: "Please sign in to continue." };
 
     const admin = createAdminClient();
-    const { data: orders, error: ordersError } = await admin
+    const { data: candidates, error: ordersError } = await admin
       .from("orders")
-      .select("id, external_id, items, payment_status")
+      .select("id, external_id, items, payment_status, user_id, customer_email, account_deleted_at")
       .or(ownedOrdersFilter(user))
       .eq("payment_status", "COMPLETED");
 
     if (ordersError) return { error: ordersError.message };
-    if (!orders || orders.length === 0) return { data: [] };
+    // The filter narrows; isOrderOwner decides.
+    const orders = (candidates ?? []).filter((o) => isOrderOwner(o, user));
+    if (orders.length === 0) return { data: [] };
 
     const { data: existingReviews } = await admin
       .from("reviews")
