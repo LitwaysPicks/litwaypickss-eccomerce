@@ -4,6 +4,7 @@ import { friendlyError } from "@/lib/friendly-error";
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { deleteUserAccount } from "@/lib/account-deletion";
 import { revalidatePath } from "next/cache";
 
 // ─── Authentication ────────────────────────────────────────────────────────────
@@ -236,11 +237,8 @@ export async function deleteAccountAction() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return { error: "Please sign in to continue." };
 
-    const adminSupabase = createAdminClient();
-    await supabase.from("users").delete().eq("id", user.id);
-    await supabase.from("carts").delete().eq("user_id", user.id);
-
-    const { error } = await adminSupabase.auth.admin.deleteUser(user.id);
+    // Same deletion as the mobile app's POST /api/account/delete.
+    const { error } = await deleteUserAccount(user.id);
     if (error) return { error: friendlyError(error) };
 
     revalidatePath("/", "layout");
